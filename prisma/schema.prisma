@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Account {
+  id              Int              @id @default(autoincrement())
+  name            String
+  account_type    String           // e.g., Checking, Savings, Investment
+  currency        String           // e.g., EUR, USD
+  current_balance Float            @default(0)
+  last_update     DateTime         @default(now())
+  transactions    Transaction[]
+  scheduled       ScheduledTransaction[]
+  history         AccountHistory[]
+
+  @@map("accounts")
+}
+
+model Category {
+  id                   Int                 @id @default(autoincrement())
+  name                 String
+  color                String?
+  icon                 String?
+  merchant_mappings    MerchantMapping[]
+  transactions         Transaction[]
+  scheduled_transactions ScheduledTransaction[]
+
+  @@map("categories")
+}
+
+model MerchantMapping {
+  id                  Int      @id @default(autoincrement())
+  search_pattern      String
+  display_name        String
+  default_category    Category @relation(fields: [default_category_id], references: [id])
+  default_category_id Int
+
+  @@map("merchant_mappings")
+}
+
+model Transaction {
+  id                Int      @id @default(autoincrement())
+  account           Account  @relation(fields: [account_id], references: [id])
+  account_id        Int
+  category          Category? @relation(fields: [category_id], references: [id])
+  category_id       Int?
+  date              DateTime
+  amount            Float
+  raw_description   String
+  clean_description String?
+  is_pending        Boolean  @default(false)
+
+  @@map("transactions")
+}
+
+model ScheduledTransaction {
+  id           Int      @id @default(autoincrement())
+  name         String
+  amount       Float
+  account      Account  @relation(fields: [account_id], references: [id])
+  account_id   Int
+  category     Category @relation(fields: [category_id], references: [id])
+  category_id  Int
+  day_of_month Int
+  frequency    String   // e.g., Monthly, Yearly
+
+  @@map("scheduled_transactions")
+}
+
+model AccountHistory {
+  id         Int      @id @default(autoincrement())
+  account    Account  @relation(fields: [account_id], references: [id])
+  account_id Int
+  date       DateTime
+  balance    Float
+
+  @@map("account_history")
+}
